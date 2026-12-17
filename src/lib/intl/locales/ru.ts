@@ -85,6 +85,15 @@ const ru = {
   header_search: "Поиск",
   header_search_placeholder: "Поиск аниме",
   no_status: "Нет статуса",
+  watch_now: "Смотреть",
+  add_to_list: "В список",
+  picker_back: "Назад",
+  picker_cancel: "Отмена",
+  episode_label: "Серия",
+  episode_watched: "просмотрено",
+  player_loading: "Подключение…",
+  player_play: "Воспроизведение",
+  player_pause: "Пауза",
 } as const;
 
 export type MessageKey = keyof typeof ru;

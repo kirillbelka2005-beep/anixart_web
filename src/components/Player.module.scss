@@ -96,13 +96,13 @@
 }
 
 .chip {
-  background: rgba(20, 20, 22, 0.78);
-  border: 1px solid var(--stroke-strong);
+  background: rgba(20, 20, 22, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 999px;
   padding: 10px 14px;
   min-height: 40px;
-  backdrop-filter: blur(10px);
   color: #fff;
+  font-size: 13px;
 }
 
 .top {
@@ -112,9 +112,111 @@
   right: 0;
   padding: calc(12px + var(--safe-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   color: #fff;
+}
+
+.tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.ep_title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.9;
+}
+
+.center_play {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(12, 12, 14, 0.55);
+  color: #fff;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.spinner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: rgba(12, 12, 14, 0.72);
+  color: #fff;
+  font-size: 14px;
+}
+
+.inline_btn {
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 16px;
+  min-width: 36px;
+}
+
+.error {
+  color: #ffb4b4;
+  font-size: 12px;
+  margin-left: auto;
+}
+
+.sheet_backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: flex-end;
+}
+
+.sheet {
+  width: 100%;
+  max-height: 70vh;
+  background: #1a1a1f;
+  border-radius: 20px 20px 0 0;
+  padding: 16px 14px calc(16px + var(--safe-bottom));
+  overflow: auto;
+}
+
+.sheet_title {
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.sheet_list {
+  display: grid;
+  gap: 6px;
+}
+
+.sheet_item {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+
+  &_active {
+    border-color: rgba(233, 95, 92, 0.45);
+    background: rgba(233, 95, 92, 0.12);
+  }
 }
 
 @media (min-width: 768px) {

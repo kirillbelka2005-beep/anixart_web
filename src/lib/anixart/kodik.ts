@@ -39,6 +39,19 @@ export function isKodikPage(url: string): boolean {
   return isAllowedKodikUrl(url);
 }
 
+export function directStreamUrl(raw: string): string | null {
+  const lower = raw.toLowerCase();
+  if (
+    !lower.includes(".m3u8") &&
+    !lower.includes(".mp4") &&
+    !lower.includes("manifest.m3u8") &&
+    !lower.includes(":hls:")
+  ) {
+    return null;
+  }
+  return playableMediaUrl(raw);
+}
+
 export function rot(value: string, amount: number): string {
   return [...value]
     .map((character) => {

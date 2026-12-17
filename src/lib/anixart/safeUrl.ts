@@ -5,6 +5,9 @@ const kodik_host_suffixes = [
   "kodikplayer.com",
   "aniqit.com",
   "kodik-storage.com",
+  "solodcdn.com",
+  "anixartcdn.com",
+  "aniqit.ru",
 ];
 
 const blocked_hosts = new Set(["localhost", "127.0.0.1", "0.0.0.0", "::1", "metadata.google.internal"]);
@@ -37,6 +40,11 @@ export function parsePublicHttpsUrl(raw: string): URL | null {
 }
 
 export function isAllowedKodikUrl(raw: string): boolean {
+  return isAllowedStreamUrl(raw);
+}
+
+/** HTTPS CDN / Kodik — для прокси HLS и direct play */
+export function isAllowedStreamUrl(raw: string): boolean {
   const url = parsePublicHttpsUrl(raw);
   if (!url) return false;
   return hostMatches(url.hostname, kodik_host_suffixes);

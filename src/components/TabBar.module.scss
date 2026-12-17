@@ -8,7 +8,6 @@
   padding: 6px 8px calc(6px + var(--safe-bottom));
   background: rgba(14, 14, 16, 0.94);
   border-top: 1px solid var(--stroke);
-  backdrop-filter: blur(16px);
   z-index: 20;
 
   @media (min-width: 768px) {

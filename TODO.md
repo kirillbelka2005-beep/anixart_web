@@ -10,7 +10,8 @@
 - [x] Закрыть SSRF в `/api/hls` и `/api/anixart` перед public-репо
 
 ## Дальше
-- [ ] Выложить на Vercel: фид онгоинги/filter, поиск, апскейл плеера (после `vercel --prod`)
+- [ ] Деплой после правок релиза/плеера: `vercel --prod`
+- [ ] Libria / web-embed источники (как iOS EpisodeRouter) — пока только Kodik + direct HLS
 - [ ] Проверить регистрацию на проде после деплоя (локально форма `/login` → Регистрация)
 - [ ] Google / Telegram OAuth
 - [ ] Пагинация списков

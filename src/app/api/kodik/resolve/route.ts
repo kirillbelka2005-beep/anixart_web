@@ -4,7 +4,15 @@ import { token_cookie } from "@/lib/anixart/constants";
 import { anixartFetch, browser_user_agent } from "@/lib/anixart/upstream";
 import { asDict } from "@/lib/anixart/json";
 import { parseEpisode } from "@/lib/anixart/parsers";
-import { isKodikPage, parseFtorParams, parseFtorResponse, playerPageCandidates } from "@/lib/anixart/kodik";
+import {
+  directStreamUrl,
+  isKodikPage,
+  parseFtorParams,
+  parseFtorResponse,
+  playerPageCandidates,
+} from "@/lib/anixart/kodik";
+import { mergeSkip, parseSkipFromDict } from "@/lib/anixart/skipTimings";
+import { isAllowedStreamUrl } from "@/lib/anixart/safeUrl";
 import { encodeForm as encode_form } from "@/lib/anixart/form";
 import type { StreamOption } from "@/lib/anixart/types";
 
@@ -69,6 +77,8 @@ export async function POST(request: NextRequest) {
   const token = store.get(token_cookie)?.value;
   let page_url = body.page_url ?? "";
   let episode_name: string | null = null;
+  let skip_from_episode = parseSkipFromDict(null);
+  let use_iframe = false;
   if (body.release_id && body.source_id && body.position != null) {
     const target = await anixartFetch({
       path: `episode/target/${body.release_id}/${body.source_id}/${body.position}`,
@@ -78,12 +88,32 @@ export async function POST(request: NextRequest) {
     const episode = parseEpisode(episode_dict);
     page_url = episode?.url || page_url;
     episode_name = episode?.name ?? null;
+    skip_from_episode = parseSkipFromDict(episode_dict);
+    use_iframe = episode?.iframe === true;
   }
   if (!page_url) {
     return NextResponse.json({ error: "Нет URL серии" }, { status: 400 });
   }
-  if (!isKodikPage(page_url)) {
-    return NextResponse.json({ error: "Не Kodik страница" }, { status: 400 });
+
+  const direct = directStreamUrl(page_url);
+  if (direct && isAllowedStreamUrl(direct)) {
+    const options: StreamOption[] = [
+      { id: "auto", label: "Авто", stream_url: proxyStreamUrl(direct) },
+    ];
+    return NextResponse.json({
+      options,
+      skip_timings: skip_from_episode,
+      episode_name,
+      source_page: page_url,
+    });
+  }
+
+  const should_kodik = isKodikPage(page_url) || use_iframe;
+  if (!should_kodik) {
+    return NextResponse.json(
+      { error: "Источник не поддерживается в веб-плеере (нужен Kodik или прямой HLS)" },
+      { status: 502 },
+    );
   }
   let last_error = "Kodik: нет потока";
   for (const page of playerPageCandidates(page_url)) {
@@ -100,7 +130,7 @@ export async function POST(request: NextRequest) {
       }));
       return NextResponse.json({
         options,
-        skip_timings: parsed.skip_timings,
+        skip_timings: mergeSkip(parsed.skip_timings, skip_from_episode),
         episode_name,
         source_page: page,
       });
