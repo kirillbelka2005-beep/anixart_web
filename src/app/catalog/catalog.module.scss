@@ -1,0 +1,8 @@
+.search {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 10;
+  padding: 8px 0 12px;
+  margin-bottom: 8px;
+  background: linear-gradient(180deg, var(--bg) 70%, transparent);
+}

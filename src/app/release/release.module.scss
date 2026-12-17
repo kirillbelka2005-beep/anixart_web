@@ -1,0 +1,121 @@
+.hero {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+  align-items: start;
+
+  @media (min-width: 768px) {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 28px;
+    margin-bottom: 28px;
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+}
+
+.poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 32px);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.description {
+  margin: 0 0 24px;
+  max-width: 72ch;
+  color: rgba(255, 255, 255, 0.78);
+  line-height: 1.55;
+  font-size: 15px;
+}
+
+.block {
+  margin-bottom: 22px;
+}
+
+.heading {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.shots {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(72%, 280px);
+  gap: 10px;
+  overflow-x: auto;
+  margin-bottom: 24px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    grid-auto-columns: 280px;
+  }
+}
+
+.shot {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--surface);
+  scroll-snap-align: start;
+}
+
+.episodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 8px;
+}
+
+.episode {
+  min-height: 42px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 8px;
+
+  &_watched {
+    color: var(--muted);
+    border-color: transparent;
+  }
+}

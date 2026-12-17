@@ -1,0 +1,50 @@
+# Anixart Web — шпаргалка
+
+## Стек
+- Next.js App Router, BFF на Vercel Functions.
+- Браузер не ходит на `api-s` напрямую. Все запросы: `/api/anixart/...`.
+- UA: `AnixartApp/10.5-26101718 (Android 9; SDK 28; x86_64; ROG ASUS AI2201_B; ru)`.
+- Токен только `?token=` из httpOnly cookie `anixart_token`. Без Bearer.
+- Auth form: `application/x-www-form-urlencoded` без charset; `!` не кодировать.
+
+## Auth
+- Рабочий вход: `POST /api/auth/qr` + poll `/api/auth/qr/status`.
+- QR URL: `https://anixart-app.com/sign-in/qr?key=`.
+- Пароль часто `code: 1` — не основной путь.
+- JSON `code: 401` → logout.
+
+## Данные
+- Главная: `discover/discussing` + `discover/watching`. Не звать `feed/last`.
+- Поиск: `POST search/releases/{page}` JSON `{ query }`.
+- Избранное: только GET add/delete.
+- История `time` — секунды < 12ч.
+
+## Плеер
+- `/api/kodik/resolve` → HTML Kodik + POST `/ftor` + ROT+base64.
+- OP/ED из `parseSkipButton` в HTML, не из JSON ftor.
+- Поток через `/api/hls?url=` (rewrite m3u8).
+- Автоскип только при известных интервалах.
+- Скип ED: хвост >12с иначе следующая серия.
+
+## PWA
+- `public/manifest.webmanifest`, `public/sw.js`, иконки 192/512.
+- `display: standalone`, регистрация в `PwaRegister`.
+
+## Переводы
+- `src/lib/intl/locales/ru.ts` + `useTranslations`.
+- Стили: `*.module.scss`, модификаторы `&_`.
+- Переменные: snake_case. Функции/методы: camelCase.
+
+## UI / адаптив
+- Токены и брейкпоинты в `src/app/globals.scss`: 768 планшет, 1024 десктоп.
+- `--header-h`, `--tabbar-h`, `--content-max`, `--page-pad` — отступы страниц от этих переменных.
+- Оболочка: `AppHeader` (sticky) + `TabBar` (только <768px). Скрыты на `/login` и `/watch`.
+- Контент страниц оборачивать в `PageShell` (`ui.page`), секции — `Section`.
+- Общие классы: `src/components/ui.module.scss`
+  - сетки: `grid` (постеры), `row` (карусель), `collections` (16:9)
+  - контролы: `button`, `button_ghost`, `button_wide`, `chip`, `chip_active`, `chips`, `search*`
+  - состояния: `empty`, `muted`, `skeleton*`
+- Карточки: `ReleaseCard`, `CollectionCard`, `ContinueBanner`. Не писать инлайн-стили на страницах.
+- Списки статусов: `src/lib/anixart/listStatuses.ts`.
+- Стили страницы — одноимённый `*.module.scss` рядом с page (login, catalog, bookmarks, profile, release).
+- Плеер: fullscreen `Player.module.scss`, safe-area, без шапки/табов.
