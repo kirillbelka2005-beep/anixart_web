@@ -1,5 +1,6 @@
 import { android_user_agent, default_api_base } from "./constants";
 import { encodeForm } from "./form";
+import { anixartRequestPath } from "./safeUrl";
 import type { JsonDict } from "./types";
 
 export function apiBase(): string {
@@ -16,7 +17,11 @@ export async function anixartFetch(options: {
   form_body?: Record<string, string>;
 }): Promise<{ status: number; json: JsonDict; text: string }> {
   const method = options.method ?? "GET";
-  const url = new URL(options.path.replace(/^\//, ""), apiBase());
+  const base = apiBase();
+  const url = new URL(anixartRequestPath(options.path), base);
+  if (url.origin !== new URL(base).origin) {
+    throw new Error("bad path");
+  }
   const is_auth = options.path.replace(/^\//, "").startsWith("auth/");
   if (options.token && !is_auth) {
     url.searchParams.set("token", options.token);

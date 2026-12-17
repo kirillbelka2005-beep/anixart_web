@@ -19,10 +19,15 @@
 - Избранное: только GET add/delete.
 - История `time` — секунды < 12ч.
 
+## Безопасность
+- Секретов в репо нет. Токен только httpOnly cookie, не в git.
+- `/api/anixart`, `/api/hls`, `/api/kodik` требуют сессию. Путь anixart только относительный на `apiBase`.
+- HLS/Kodik: только https-хосты kodik/aniqit/kodik-storage, без follow на чужие origin.
+
 ## Плеер
 - `/api/kodik/resolve` → HTML Kodik + POST `/ftor` + ROT+base64.
 - OP/ED из `parseSkipButton` в HTML, не из JSON ftor.
-- Поток через `/api/hls?url=` (rewrite m3u8).
+- Поток через `/api/hls?url=` (rewrite m3u8, allowlist хостов).
 - Автоскип только при известных интервалах.
 - Скип ED: хвост >12с иначе следующая серия.
 

@@ -24,14 +24,19 @@ async function handle(request: NextRequest, context: { params: Promise<{ path: s
       form_body = Object.fromEntries(new URLSearchParams(text));
     }
   }
-  const result = await anixartFetch({
-    path: joined,
-    method: request.method,
-    token,
-    query,
-    json_body,
-    form_body,
-  });
+  let result;
+  try {
+    result = await anixartFetch({
+      path: joined,
+      method: request.method,
+      token,
+      query,
+      json_body,
+      form_body,
+    });
+  } catch {
+    return NextResponse.json({ error: "Некорректный путь" }, { status: 400 });
+  }
   const code = apiCode(result.json);
   if (code === 401) {
     return NextResponse.json({ code: 401, error: "Сессия истекла" }, { status: 401 });

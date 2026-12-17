@@ -12,8 +12,13 @@ export function middleware(request: NextRequest) {
   ) {
     return NextResponse.next();
   }
-  if (pathname.startsWith("/api/")) return NextResponse.next();
   const token = request.cookies.get(token_cookie)?.value;
+  if (pathname.startsWith("/api/")) {
+    if (!token) {
+      return NextResponse.json({ error: "Нужна авторизация" }, { status: 401 });
+    }
+    return NextResponse.next();
+  }
   if (!token) {
     const login_url = new URL("/login", request.url);
     return NextResponse.redirect(login_url);

@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
   if (!page_url) {
     return NextResponse.json({ error: "Нет URL серии" }, { status: 400 });
   }
-  if (!isKodikPage(page_url) && !page_url.includes("http")) {
+  if (!isKodikPage(page_url)) {
     return NextResponse.json({ error: "Не Kodik страница" }, { status: 400 });
   }
   let last_error = "Kodik: нет потока";

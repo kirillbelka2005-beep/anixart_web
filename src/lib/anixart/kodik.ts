@@ -1,3 +1,4 @@
+import { isAllowedKodikUrl } from "./safeUrl";
 import { parseSkipFromDict, parseSkipFromHtml, mergeSkip, emptySkipTimings } from "./skipTimings";
 import type { SkipTimings, StreamOption } from "./types";
 
@@ -35,8 +36,7 @@ export function playerPageCandidates(page_url: string): string[] {
 }
 
 export function isKodikPage(url: string): boolean {
-  const lower = url.toLowerCase();
-  return lower.includes("kodik") || lower.includes("aniqit") || /\/seria\//.test(lower);
+  return isAllowedKodikUrl(url);
 }
 
 export function rot(value: string, amount: number): string {

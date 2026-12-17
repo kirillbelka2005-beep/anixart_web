@@ -7,6 +7,7 @@
 - [x] Kodik HLS + skip OP/ED + HLS proxy
 - [x] PWA: manifest, service worker, install prompt
 - [x] Адаптивный UI: шапка, табы на мобиле, сетки 2–6 колонок, карточки, логин-карточка
+- [x] Закрыть SSRF в `/api/hls` и `/api/anixart` перед public-репо
 
 ## Дальше
 - [ ] Google / Telegram OAuth
