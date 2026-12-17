@@ -16,6 +16,38 @@ export function hasEnding(timings: SkipTimings): boolean {
   return timings.ending_start != null || timings.ending_end != null;
 }
 
+export function resolvedOpeningStart(timings: SkipTimings): number {
+  return timings.opening_start ?? 0;
+}
+
+export function resolvedOpeningEnd(timings: SkipTimings): number {
+  if (timings.opening_end != null) return timings.opening_end;
+  if (timings.opening_start != null) return timings.opening_start + 90;
+  return 90;
+}
+
+export function showSkipOpeningWindow(timings: SkipTimings, current_time: number): boolean {
+  if (hasOpening(timings)) {
+    const start = resolvedOpeningStart(timings);
+    const end = resolvedOpeningEnd(timings);
+    return current_time + 0.2 >= start && current_time + 1 < end;
+  }
+  return current_time >= 0.4 && current_time < 90;
+}
+
+export function skipMarkerRanges(timings: SkipTimings, duration: number): Array<{ start: number; end: number }> {
+  if (duration <= 0) return [];
+  const ranges: Array<{ start: number; end: number }> = [];
+  if (hasOpening(timings)) {
+    ranges.push({ start: resolvedOpeningStart(timings), end: resolvedOpeningEnd(timings) });
+  }
+  if (timings.ending_start != null) {
+    const end = timings.ending_end ?? timings.ending_start + 90;
+    ranges.push({ start: timings.ending_start, end });
+  }
+  return ranges;
+}
+
 export function mergeSkip(a: SkipTimings, b: SkipTimings): SkipTimings {
   return {
     opening_start: a.opening_start ?? b.opening_start,

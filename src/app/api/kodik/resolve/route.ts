@@ -1,87 +1,77 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { token_cookie } from "@/lib/anixart/constants";
-import { anixartFetch, browser_user_agent } from "@/lib/anixart/upstream";
-import { asDict } from "@/lib/anixart/json";
-import { parseEpisode } from "@/lib/anixart/parsers";
-import {
-  directStreamUrl,
-  isKodikPage,
-  parseFtorParams,
-  parseFtorResponse,
-  playerPageCandidates,
-} from "@/lib/anixart/kodik";
+import { token_cookie, profile_id_cookie } from "@/lib/anixart/constants";
+import { anixartFetch } from "@/lib/anixart/upstream";
+import { asDict, pageRows } from "@/lib/anixart/json";
+import { parseEpisode, parseList, parseSource } from "@/lib/anixart/parsers";
 import { mergeSkip, parseSkipFromDict } from "@/lib/anixart/skipTimings";
-import { isAllowedStreamUrl } from "@/lib/anixart/safeUrl";
-import { encodeForm as encode_form } from "@/lib/anixart/form";
-import type { StreamOption } from "@/lib/anixart/types";
+import {
+  kodikWebPageUrl,
+  looksLikeKodikPage,
+  stripAccessSignature,
+  unwrapAnixmirai,
+} from "@/lib/anixart/kodik";
+import {
+  isLibriaPage,
+  isLibriaSourceName,
+  pickLibriaPageUrl,
+  resolveLibriaPlayback,
+} from "@/lib/anixart/libria";
+import { mapStreamOptionsForClient, resolveKodikPlayback, tryDirectPlayback } from "@/lib/anixart/resolveKodik";
 
-function proxyStreamUrl(url: string): string {
-  return `/api/hls?url=${encodeURIComponent(url)}`;
-}
-
-async function fetchHtml(page_url: string): Promise<string> {
-  const response = await fetch(page_url, {
-    headers: {
-      "User-Agent": browser_user_agent,
-      Referer: "https://anixart.one/",
-      Accept: "text/html,application/xhtml+xml",
-    },
-    cache: "no-store",
+function mapGatewayResponse(
+  gateway: { options: import("@/lib/anixart/types").StreamOption[]; skip_timings: import("@/lib/anixart/types").SkipTimings },
+  skip_from_episode: ReturnType<typeof parseSkipFromDict>,
+  episode_name: string | null,
+  source_page: string,
+) {
+  const options = mapStreamOptionsForClient(gateway.options);
+  if (options.length === 0) return null;
+  return NextResponse.json({
+    options,
+    skip_timings: mergeSkip(gateway.skip_timings, skip_from_episode),
+    episode_name,
+    source_page,
   });
-  return response.text();
-}
-
-async function postFtor(params: ReturnType<typeof parseFtorParams>, page_url: string): Promise<unknown> {
-  if (!params) throw new Error("no ftor params");
-  const body = encode_form({
-    d: params.d,
-    d_sign: params.d_sign,
-    pd: params.pd,
-    pd_sign: params.pd_sign,
-    ref: params.ref,
-    ref_sign: params.ref_sign,
-    bad_user: "false",
-    cdn_is_working: "true",
-    info: "{}",
-    type: params.type,
-    hash: params.hash,
-    id: params.id,
-  });
-  const response = await fetch(`${params.origin}/ftor`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-      Accept: "application/json, text/javascript, */*; q=0.01",
-      "X-Requested-With": "XMLHttpRequest",
-      "User-Agent": browser_user_agent,
-      Origin: params.origin,
-      Referer: page_url,
-    },
-    body,
-    cache: "no-store",
-  });
-  const text = await response.text();
-  if (text.includes("<html")) throw new Error("Kodik /ftor вернул HTML");
-  return JSON.parse(text);
 }
 
 export async function POST(request: NextRequest) {
-  const body = (await request.json()) as {
+  let body: {
     release_id?: number;
     source_id?: number;
     position?: number;
     page_url?: string;
+    type_id?: number;
   };
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return NextResponse.json({ error: "Некорректное тело запроса" }, { status: 400 });
+  }
+
   const store = await cookies();
   const token = store.get(token_cookie)?.value;
+  const profile_id_raw = store.get(profile_id_cookie)?.value;
+  const profile_id = profile_id_raw ? Number.parseInt(profile_id_raw, 10) || null : null;
+
+  const release_id = Number(body.release_id);
+  const source_id = Number(body.source_id);
+  const position = Number(body.position);
+
+  if (!Number.isFinite(release_id) || !Number.isFinite(source_id) || !Number.isFinite(position)) {
+    return NextResponse.json({ error: "Укажите release_id, source_id и position" }, { status: 400 });
+  }
+
   let page_url = body.page_url ?? "";
+  let list_episode_url: string | null = null;
   let episode_name: string | null = null;
   let skip_from_episode = parseSkipFromDict(null);
   let use_iframe = false;
-  if (body.release_id && body.source_id && body.position != null) {
+  let source_name: string | null = null;
+
+  try {
     const target = await anixartFetch({
-      path: `episode/target/${body.release_id}/${body.source_id}/${body.position}`,
+      path: `episode/target/${release_id}/${source_id}/${position}`,
       token,
     });
     const episode_dict = asDict(target.json.episode) ?? target.json;
@@ -90,53 +80,97 @@ export async function POST(request: NextRequest) {
     episode_name = episode?.name ?? null;
     skip_from_episode = parseSkipFromDict(episode_dict);
     use_iframe = episode?.iframe === true;
+
+    if (body.type_id) {
+      try {
+        const sources_json = await anixartFetch({
+          path: `episode/${release_id}/${body.type_id}`,
+          token,
+        });
+        source_name =
+          parseList(sources_json.json, parseSource).find((item) => item.id === source_id)?.name ?? null;
+
+        const list = await anixartFetch({
+          path: `episode/${release_id}/${body.type_id}/${source_id}`,
+          token,
+        });
+        for (const row of pageRows(list.json)) {
+          const dict = asDict(row);
+          if (!dict) continue;
+          const item = parseEpisode(dict);
+          if (item?.position === position && item.url) {
+            list_episode_url = item.url;
+            break;
+          }
+        }
+      } catch {
+        /* optional */
+      }
+    }
+  } catch {
+    return NextResponse.json({ error: "Не удалось получить URL серии" }, { status: 502 });
   }
+
   if (!page_url) {
     return NextResponse.json({ error: "Нет URL серии" }, { status: 400 });
   }
 
-  const direct = directStreamUrl(page_url);
-  if (direct && isAllowedStreamUrl(direct)) {
-    const options: StreamOption[] = [
-      { id: "auto", label: "Авто", stream_url: proxyStreamUrl(direct) },
-    ];
-    return NextResponse.json({
-      options,
-      skip_timings: skip_from_episode,
-      episode_name,
-      source_page: page_url,
-    });
+  const cleaned = unwrapAnixmirai(page_url);
+  const unsigned = stripAccessSignature(cleaned);
+
+  const direct = tryDirectPlayback(unsigned, skip_from_episode);
+  if (direct) {
+    return NextResponse.json({ ...direct, episode_name });
   }
 
-  const should_kodik = isKodikPage(page_url) || use_iframe;
-  if (!should_kodik) {
-    return NextResponse.json(
-      { error: "Источник не поддерживается в веб-плеере (нужен Kodik или прямой HLS)" },
-      { status: 502 },
-    );
-  }
-  let last_error = "Kodik: нет потока";
-  for (const page of playerPageCandidates(page_url)) {
-    try {
-      const html = await fetchHtml(page);
-      const params = parseFtorParams(html, page);
-      if (!params) throw new Error("Kodik: нет vInfo в HTML");
-      const json = await postFtor(params, page);
-      const parsed = parseFtorResponse(json, html);
-      if (!parsed.options.length) throw new Error("Kodik /ftor без ссылок");
-      const options: StreamOption[] = parsed.options.map((option) => ({
-        ...option,
-        stream_url: proxyStreamUrl(option.stream_url),
-      }));
-      return NextResponse.json({
-        options,
-        skip_timings: mergeSkip(parsed.skip_timings, skip_from_episode),
-        episode_name,
-        source_page: page,
-      });
-    } catch (error) {
-      last_error = error instanceof Error ? error.message : String(error);
+  const libria_candidates = [...new Set([unsigned, list_episode_url, cleaned].filter(Boolean))] as string[];
+  const libria_mode =
+    isLibriaSourceName(source_name) || libria_candidates.some((url) => isLibriaPage(url));
+
+  if (libria_mode) {
+    const libria_page =
+      pickLibriaPageUrl(list_episode_url, unsigned, cleaned, page_url) ?? unsigned;
+    const resolve_urls = [...new Set([libria_page, ...libria_candidates])];
+    const libria = await resolveLibriaPlayback(resolve_urls);
+    if (!libria) {
+      return NextResponse.json(
+        { error: "Не удалось открыть поток AniLiberty / Libria" },
+        { status: 502 },
+      );
     }
+    const response = mapGatewayResponse(libria, skip_from_episode, episode_name, libria_page);
+    if (response) return response;
+    return NextResponse.json({ error: "Libria: нет доступных потоков" }, { status: 502 });
   }
-  return NextResponse.json({ error: last_error }, { status: 502 });
+
+  const page_urls = kodikWebPageUrl(list_episode_url, unsigned);
+  const kodik_hint =
+    use_iframe || looksLikeKodikPage(unsigned) || page_urls.some((url) => looksLikeKodikPage(url));
+  if (!kodik_hint) {
+    return NextResponse.json({ error: "Источник не поддерживается в веб-плеере" }, { status: 502 });
+  }
+
+  try {
+    const resolved = await resolveKodikPlayback({
+      page_urls: [unsigned, cleaned, ...page_urls],
+      list_episode_url,
+      token,
+      profile_id,
+      skip_from_episode,
+      force_iframe: use_iframe,
+    });
+    const options = mapStreamOptionsForClient(resolved.options);
+    if (options.length === 0) {
+      return NextResponse.json({ error: "Kodik: нет доступных потоков" }, { status: 502 });
+    }
+    return NextResponse.json({
+      options,
+      skip_timings: resolved.skip_timings,
+      episode_name,
+      source_page: resolved.source_page,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Kodik: нет потока";
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
 }

@@ -47,7 +47,27 @@ export function isAllowedKodikUrl(raw: string): boolean {
 export function isAllowedStreamUrl(raw: string): boolean {
   const url = parsePublicHttpsUrl(raw);
   if (!url) return false;
-  return hostMatches(url.hostname, kodik_host_suffixes);
+  const host = url.hostname.toLowerCase();
+  if (hostMatches(host, kodik_host_suffixes)) return true;
+  if (
+    host.includes("kodik") ||
+    host.includes("aniqit") ||
+    host.includes("solodcdn") ||
+    host.includes("anilibria") ||
+    host.includes("libria")
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function isGatewayStreamUrl(raw: string): boolean {
+  const url = parsePublicHttpsUrl(raw);
+  if (!url) return false;
+  const host = url.hostname.toLowerCase();
+  if (!host.includes("anixart.one") && !host.includes("anix.art")) return false;
+  const path = url.pathname.toLowerCase();
+  return path.includes("kodik-proxy") || path.includes("hls-proxy") || path.includes("kodik-download");
 }
 
 export function anixartRequestPath(path: string): string {

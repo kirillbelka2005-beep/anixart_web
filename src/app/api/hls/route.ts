@@ -22,7 +22,9 @@ function rewritePlaylist(body: string, base_url: string): string {
         }
         return line;
       }
-      return proxyLine(new URL(trimmed, base_url).toString());
+      const absolute = new URL(trimmed, base_url).toString();
+      const rewritten = proxyLine(absolute);
+      return rewritten || trimmed;
     })
     .join("\n");
 }

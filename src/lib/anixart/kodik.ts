@@ -35,8 +35,60 @@ export function playerPageCandidates(page_url: string): string[] {
   return [...new Set([signed, unsigned, canonical].filter(Boolean))];
 }
 
+/** Страница плеера Kodik (как в iOS EpisodeRouter), не путать с allowlist CDN. */
+export function looksLikeKodikPage(url: string): boolean {
+  const lower = url.toLowerCase();
+  return lower.includes("kodik") || lower.includes("aniqit") || lower.includes("kodikplayer");
+}
+
 export function isKodikPage(url: string): boolean {
-  return isAllowedKodikUrl(url);
+  return looksLikeKodikPage(url);
+}
+
+export function unwrapAnixmirai(page_url: string): string {
+  try {
+    const parsed = new URL(page_url);
+    const host = parsed.hostname.toLowerCase();
+    if (!host.includes("anixmirai.com")) return page_url;
+    const inner = parsed.searchParams.get("url");
+    return inner && inner.trim() ? inner.trim() : page_url;
+  } catch {
+    return page_url;
+  }
+}
+
+export function webPlayerUrl(page_url: string): string | null {
+  let page = unwrapAnixmirai(page_url.trim());
+  if (!page) return null;
+  const stripped = stripAccessSignature(page);
+  return canonicalPlayerUrl(stripped);
+}
+
+export function kodikWebPageUrl(episode_url: string | null | undefined, target_url: string | null | undefined): string[] {
+  const raw = [episode_url, target_url].filter((item): item is string => Boolean(item?.trim()));
+  const result: string[] = [];
+  for (const item of raw) {
+    const player = webPlayerUrl(item);
+    if (player) result.push(player);
+    result.push(stripAccessSignature(unwrapAnixmirai(item)));
+  }
+  return [...new Set(result.filter(Boolean))];
+}
+
+export function collectKodikPageCandidates(...pages: Array<string | null | undefined>): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const page of pages) {
+    if (!page?.trim()) continue;
+    for (const candidate of kodikWebPageUrl(page, page)) {
+      for (const expanded of playerPageCandidates(candidate)) {
+        if (seen.has(expanded)) continue;
+        seen.add(expanded);
+        out.push(expanded);
+      }
+    }
+  }
+  return out;
 }
 
 export function directStreamUrl(raw: string): string | null {
@@ -83,7 +135,14 @@ export function normalizeMediaUrl(raw: string): string {
 }
 
 export function playableMediaUrl(raw: string): string | null {
-  const normalized = normalizeMediaUrl(raw);
+  let normalized = normalizeMediaUrl(raw);
+  if (normalized.includes("kodik-proxy") || normalized.includes("hls-proxy")) {
+    if (normalized.startsWith("/")) {
+      normalized = `https://anixart.one${normalized}`;
+    } else if (!normalized.includes("://")) {
+      normalized = `https://anixart.one/${normalized.replace(/^\/+/, "")}`;
+    }
+  }
   try {
     const url = new URL(normalized);
     if (url.protocol === "http:" || url.protocol === "https:") return url.toString();

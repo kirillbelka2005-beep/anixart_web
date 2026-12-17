@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "anime4k.js": "^1.1.9",
     "hls.js": "^1.6.15",
     "next": "^15.5.7",
     "qrcode": "^1.5.4",

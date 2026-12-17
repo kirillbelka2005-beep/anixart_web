@@ -29,13 +29,22 @@ export type ReleaseSummary = {
   status_name: string | null;
 };
 
+export type RelatedFranchise = {
+  id: number | null;
+  name: string | null;
+  releases: ReleaseSummary[];
+};
+
 export type ReleaseDetail = {
   summary: ReleaseSummary;
   screenshots: string[];
   director: string | null;
   author: string | null;
+  translators: string | null;
+  season: number | null;
   is_favorite: boolean;
   profile_list_status: number | null;
+  related: RelatedFranchise | null;
 };
 
 export type WatchHistoryItem = {
@@ -44,6 +53,8 @@ export type WatchHistoryItem = {
   episode_name: string | null;
   dubber_name: string | null;
   source_name: string | null;
+  type_id: number | null;
+  source_id: number | null;
   playback_seconds: number | null;
 };
 

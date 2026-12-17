@@ -56,7 +56,7 @@ const ru = {
   player_enhance_off: "Апскейл выкл",
   player_enhance_lite: "Anime4K",
   player_enhance_high: "Anime4K+",
-  player_enhance_ultra: "4K×2",
+  player_enhance_ultra: "4K×4",
   history: "История",
   favorites: "Избранное",
   add_favorite: "В избранное",
@@ -94,6 +94,17 @@ const ru = {
   player_loading: "Подключение…",
   player_play: "Воспроизведение",
   player_pause: "Пауза",
+  similar: "Похожее",
+  description_heading: "Описание",
+  continue_short: "Продолжить",
+  meta_country: "Страна",
+  meta_episodes: "Эпизоды",
+  meta_episodes_of: "из",
+  meta_season: "Сезон",
+  meta_studio: "Студия",
+  meta_director: "Режиссёр",
+  meta_author: "Автор",
+  meta_voice_team: "Озвучка",
 } as const;
 
 export type MessageKey = keyof typeof ru;

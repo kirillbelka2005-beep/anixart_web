@@ -19,6 +19,7 @@ import type {
   JsonDict,
   ProfileSummary,
   QrAuthSession,
+  RelatedFranchise,
   ReleaseDetail,
   ReleaseSummary,
   WatchHistoryItem,
@@ -51,19 +52,42 @@ export function parseReleaseSummary(item: JsonDict): ReleaseSummary | null {
   };
 }
 
-export function parseReleaseDetail(dict: JsonDict): ReleaseDetail | null {
+export function parseRelated(dict: JsonDict): RelatedFranchise | null {
+  const related_object = asDict(dict.related);
+  const related_id = parseIntValue(related_object?.id ?? dict.related_id);
+  const related_name =
+    typeof related_object?.name === "string"
+      ? related_object.name
+      : typeof dict.related_name === "string"
+        ? dict.related_name
+        : null;
+  const nested = asDictArray(related_object?.releases).map(parseReleaseSummary).filter((item): item is ReleaseSummary => item != null);
+  const siblings = asDictArray(dict.related_releases)
+    .map(parseReleaseSummary)
+    .filter((item): item is ReleaseSummary => item != null);
+  const releases = nested.length > 0 ? nested : siblings;
+  if (related_id == null && !related_name && releases.length === 0) return null;
+  return { id: related_id, name: related_name, releases };
+}
+
+export function parseReleaseDetail(dict: JsonDict, root?: JsonDict | null): ReleaseDetail | null {
   const summary = parseReleaseSummary(dict);
   if (!summary) return null;
   const hashes = Array.isArray(dict.screenshots)
     ? dict.screenshots.filter((item): item is string => typeof item === "string")
     : [];
+  let related = parseRelated(dict);
+  if (!related && root) related = parseRelated(root);
   return {
     summary,
     screenshots: hashes.map(screenshotUrl),
     director: typeof dict.director === "string" ? dict.director : null,
     author: typeof dict.author === "string" ? dict.author : null,
+    translators: typeof dict.translators === "string" ? dict.translators : null,
+    season: parseIntValue(dict.season),
     is_favorite: parseBoolValue(dict.is_favorite) ?? false,
     profile_list_status: parseIntValue(dict.profile_list_status ?? dict.list_status ?? dict.profileListStatus),
+    related,
   };
 }
 
@@ -105,8 +129,22 @@ export function parseWatchHistoryItem(dict: JsonDict): WatchHistoryItem | null {
     episode_name: typeof episode?.name === "string" ? episode.name : null,
     dubber_name: typeof type?.name === "string" ? type.name : null,
     source_name: typeof source?.name === "string" ? source.name : null,
+    type_id: parseIntValue(type?.id ?? episode?.typeId ?? dict.type_id ?? dict.typeId),
+    source_id: parseIntValue(source?.id ?? episode?.sourceId ?? dict.source_id ?? dict.sourceId),
     playback_seconds: parsePlaybackSeconds(dict.playback_seconds ?? dict.time ?? episode?.time),
   };
+}
+
+export function splitGenres(raw: string | null): string[] {
+  return (raw ?? "")
+    .split(/[,/]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+export function gradeLabel(grade: number | null): string | null {
+  if (grade == null || grade <= 0) return null;
+  return grade.toFixed(1);
 }
 
 export function parseCollection(dict: JsonDict): CollectionSummary | null {
