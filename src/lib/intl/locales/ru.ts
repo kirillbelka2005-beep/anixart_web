@@ -83,6 +83,7 @@ const ru = {
   screenshots: "Кадры",
   player_back: "Назад",
   header_search: "Поиск",
+  header_search_placeholder: "Поиск аниме",
   no_status: "Нет статуса",
 } as const;
 

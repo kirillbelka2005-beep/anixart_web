@@ -32,7 +32,7 @@ export default function CatalogPage() {
 function CatalogContent() {
   const t = useTranslations();
   const search_params = useSearchParams();
-  const initial_query = search_params.get("q") ?? "";
+  const initial_query = search_params.get("q") ?? search_params.get("query") ?? "";
   const [query, set_query] = useState(initial_query);
   const [results, set_results] = useState<ReleaseSummary[]>([]);
   const [results_page, set_results_page] = useState(0);

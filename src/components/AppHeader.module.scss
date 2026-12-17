@@ -9,13 +9,20 @@
 
 .inner {
   width: min(var(--content-max), 100%);
-  height: calc(var(--header-h) + var(--safe-top));
+  min-height: calc(var(--header-h) + var(--safe-top));
   margin: 0 auto;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
-  gap: 16px;
-  padding: var(--safe-top) max(var(--page-pad), env(safe-area-inset-right)) 0 max(var(--page-pad), env(safe-area-inset-left));
+  gap: 10px 12px;
+  padding: calc(8px + var(--safe-top)) max(var(--page-pad), env(safe-area-inset-right)) 10px
+    max(var(--page-pad), env(safe-area-inset-left));
+
+  @media (min-width: 768px) {
+    flex-wrap: nowrap;
+    padding-top: var(--safe-top);
+    min-height: calc(var(--header-h) + var(--safe-top));
+  }
 }
 
 .brand {
@@ -26,6 +33,13 @@
   font-weight: 700;
   letter-spacing: -0.03em;
   font-size: 17px;
+  flex-shrink: 0;
+}
+
+.brand_text {
+  @media (max-width: 479px) {
+    display: none;
+  }
 }
 
 .logo {
@@ -39,10 +53,11 @@
   display: none;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
 
   @media (min-width: 768px) {
     display: flex;
-    margin-left: 8px;
+    margin-left: 4px;
   }
 }
 
@@ -65,22 +80,62 @@
   }
 }
 
-.tools {
+.search {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-left: auto;
+  gap: 8px;
+  flex: 1 1 100%;
+  min-width: 0;
+  order: 3;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius-sm);
+  padding: 0 12px;
+  min-height: 44px;
 
   @media (min-width: 768px) {
-    display: none;
+    flex: 1 1 auto;
+    order: 0;
+    max-width: 360px;
+    margin-left: auto;
   }
-}
 
-.icon_btn {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-  color: var(--muted);
+  @media (min-width: 1024px) {
+    max-width: 420px;
+  }
+
+  &_icon {
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  &_input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    padding: 10px 0;
+    font-size: 15px;
+    color: var(--text);
+
+    &::placeholder {
+      color: var(--muted);
+    }
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  &_fallback {
+    flex: 1 1 100%;
+    min-height: 44px;
+
+    @media (min-width: 768px) {
+      flex: 0 1 320px;
+      margin-left: auto;
+    }
+  }
 }
