@@ -11,6 +11,11 @@
 - Рабочий вход: `POST /api/auth/qr` + poll `/api/auth/qr/status`.
 - QR URL: `https://anixart-app.com/sign-in/qr?key=`.
 - Пароль часто `code: 1` — не основной путь.
+- Регистрация: UI `/login` → вкладка «Регистрация»; BFF `POST /api/auth/sign-up` → `POST /api/auth/verify`.
+- Повторный код: снова `auth/signUp` (ответ `code: 7` + hash — успех). `auth/resend` даёт `code: 6` «рано» — в BFF не используем.
+- verify: истёкший/битый код часто `6`/`8`/`9` — UI авто-дергает signUp.
+- `auth/signUp` коды (anixapi RegisterResult): `2` ник, `3` почта, `4` пароль, `5` ник занят, `6` почта занята, `7` код уже отправлен (+ hash), `8`/`10` лимиты, `9` disposable.
+- `auth/verify` коды — RegisterVerifyResult (`7` неверный код, `9` устаревший hash).
 - JSON `code: 401` → logout.
 
 ## Данные

@@ -194,6 +194,85 @@ export function qrAuthMessage(code: number): string {
   }
 }
 
+export function parseRegisterSession(root: JsonDict): {
+  hash: string;
+  code_length: number | null;
+  code_time_left: number | null;
+  resent: boolean;
+} | null {
+  const code = apiCode(root);
+  // code 7: повторный signUp по тем же данным — новый код, тот же pending hash
+  if (code !== 0 && code !== 7) return null;
+  const hash = typeof root.hash === "string" ? root.hash.trim() : "";
+  if (!hash) return null;
+  return {
+    hash,
+    code_length: parseIntValue(root.code_length),
+    code_time_left: parseIntValue(root.code_time_left),
+    resent: code === 7,
+  };
+}
+
+/** Коды auth/signUp — enum RegisterResult в anixapi */
+export function signUpAuthMessage(code: number): string {
+  switch (code) {
+    case 2:
+      return "Ник не подходит: проверь длину и символы (латиница, цифры, _ - . !).";
+    case 3:
+      return "Некорректная почта.";
+    case 4:
+      return "Слишком короткий или слабый пароль.";
+    case 5:
+      return "Такой ник уже занят. Выбери другой.";
+    case 6:
+      return "Почта уже используется в Anixart. Войди, восстанови пароль или укажи другую почту.";
+    case 7:
+      return "Код уже отправлен. Проверь почту.";
+    case 8:
+      return "Сейчас нельзя отправить код. Подожди пару минут.";
+    case 9:
+      return "Почта с этого домена не принимается (часто одноразовые ящики).";
+    case 10:
+      return "Слишком много попыток регистрации. Подожди.";
+    default:
+      return `Не удалось отправить код (${code})`;
+  }
+}
+
+/** @deprecated используй signUpAuthMessage / verifyRegisterMessage */
+export function registerAuthMessage(code: number): string {
+  return signUpAuthMessage(code);
+}
+
+/** Коды auth/verify — enum RegisterVerifyResult в anixapi */
+export function verifyRegisterMessage(code: number): string {
+  switch (code) {
+    case 2:
+      return "Ник не подходит для подтверждения.";
+    case 3:
+      return "Почта не совпадает с регистрацией.";
+    case 4:
+      return "Пароль не совпадает с регистрацией.";
+    case 5:
+      return "Этот ник уже занят.";
+    case 6:
+      return "Почта уже используется.";
+    case 7:
+      return "Неверный код. Проверь 4 цифры в письме.";
+    case 8:
+      return "Не удалось отправить код повторно. Подожди.";
+    case 9:
+      return "Сессия подтверждения устарела. Запроси код снова.";
+    case 10:
+      return "Почта с этого домена не принимается.";
+  }
+  return `Ошибка подтверждения (${code})`;
+}
+
+export function normalizeVerifyCode(raw: string): string {
+  return raw.replace(/\D/g, "").trim();
+}
+
 export function parseSignInToken(root: JsonDict): {
   token: string;
   profile: ProfileSummary | null;
