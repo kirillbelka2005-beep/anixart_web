@@ -41,7 +41,7 @@ export function AppHeader() {
           })}
         </nav>
         <div className={styles.tools}>
-          <Link href="/catalog" className={styles.icon_btn} aria-label={t("header_search")}>
+          <Link href="/catalog?focus=1" className={styles.icon_btn} aria-label={t("header_search")}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
               <path d="M20 20L16.5 16.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />

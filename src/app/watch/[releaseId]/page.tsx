@@ -9,6 +9,7 @@ import { formatTime, parseEpisode, parseList } from "@/lib/anixart/parsers";
 import { hasEnding, hasOpening } from "@/lib/anixart/skipTimings";
 import type { EpisodeItem, JsonDict, SkipTimings, StreamOption } from "@/lib/anixart/types";
 import { useTranslations } from "@/lib/intl/useTranslations";
+import { type PlayerEnhanceMode, useVideoUpscale } from "@/lib/player/useVideoUpscale";
 import styles from "@/components/Player.module.scss";
 
 export default function WatchPage() {
@@ -34,7 +35,9 @@ export default function WatchPage() {
   const [duration, set_duration] = useState(0);
   const [error, set_error] = useState<string | null>(null);
   const [controls, set_controls] = useState(true);
+  const [enhance_mode, set_enhance_mode] = useState<PlayerEnhanceMode>("lite");
   const last_progress = useRef(0);
+  const upscale_canvas_ref = useVideoUpscale(video_ref, enhance_mode);
 
   const stream_url = useMemo(
     () => options.find((item) => item.id === quality_id)?.stream_url || options[0]?.stream_url,
@@ -121,17 +124,20 @@ export default function WatchPage() {
 
   return (
     <div className={styles.wrap} onClick={() => set_controls((value) => !value)}>
-      <video
-        ref={video_ref}
-        className={styles.video}
-        playsInline
-        onTimeUpdate={(event) => {
-          const video = event.currentTarget;
-          set_current_time(video.currentTime);
-          set_duration(video.duration || 0);
-          void persistProgress(video.currentTime);
-        }}
-      />
+      <div className={styles.stage}>
+        <video
+          ref={video_ref}
+          className={styles.video}
+          playsInline
+          onTimeUpdate={(event) => {
+            const video = event.currentTarget;
+            set_current_time(video.currentTime);
+            set_duration(video.duration || 0);
+            void persistProgress(video.currentTime);
+          }}
+        />
+        <canvas ref={upscale_canvas_ref} className={styles.upscale_canvas} aria-hidden="true" />
+      </div>
       {controls ? (
         <div className={styles.top}>
           <button className={styles.chip} type="button" onClick={() => router.back()} aria-label={t("player_back")}>
@@ -148,6 +154,17 @@ export default function WatchPage() {
                 {option.label}
               </option>
             ))}
+          </select>
+          <select
+            className={styles.chip}
+            value={enhance_mode}
+            onChange={(event) => set_enhance_mode(event.target.value as PlayerEnhanceMode)}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <option value="off">{t("player_enhance_off")}</option>
+            <option value="lite">{t("player_enhance_lite")}</option>
+            <option value="high">{t("player_enhance_high")}</option>
+            <option value="ultra">{t("player_enhance_ultra")}</option>
           </select>
         </div>
       ) : null}

@@ -19,8 +19,9 @@
 - JSON `code: 401` → logout.
 
 ## Данные
-- Главная: `discover/discussing` + `discover/watching`. Не звать `feed/last`.
-- Поиск: `POST search/releases/{page}` JSON `{ query }`.
+- Главная (как iOS FeedRootView): вкладки «Последнее» (discussing+watching/0, далее watching/N), «Онгоинги» (`POST filter/{page}` body ongoing: страна Япония, category 1, status 2), «Рекомендации» (`discover/recommendations/{page}` + query previous_page).
+- Поиск: `POST search/releases/{page}`; debounce 450ms; пустой каталог — `filter/{page}`.
+- Не звать `GET feed/last` (404 в 10.5/11).
 - Избранное: только GET add/delete.
 - История `time` — секунды < 12ч.
 

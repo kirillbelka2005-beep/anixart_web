@@ -10,11 +10,13 @@
 - [x] Закрыть SSRF в `/api/hls` и `/api/anixart` перед public-репо
 
 ## Дальше
+- [ ] Выложить на Vercel: фид онгоинги/filter, поиск, апскейл плеера (после `vercel --prod`)
 - [ ] Проверить регистрацию на проде после деплоя (локально форма `/login` → Регистрация)
 - [ ] Google / Telegram OAuth
 - [ ] Пагинация списков
 - [ ] Комментарии
 - [ ] Страница подборки (сейчас карточки без перехода)
 - [ ] Шлюз anixart.one как fallback
-- [ ] vercel link + прод-домен
+- [x] vercel link + прод `https://anixartweb-mu.vercel.app`
+- [ ] Отключить Deployment Protection или дать публичный доступ; авто-деплой с GitHub (нужен write access в Vercel↔GitHub)
 - [ ] Офлайн-кеш постеров надёжнее

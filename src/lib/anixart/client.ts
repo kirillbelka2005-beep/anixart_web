@@ -1,9 +1,13 @@
 "use client";
 
-export async function apiGet<T = unknown>(path: string, query?: Record<string, string>): Promise<T> {
+function apiUrl(path: string, query?: Record<string, string>): URL {
   const url = new URL(`/api/anixart/${path.replace(/^\//, "")}`, window.location.origin);
   for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
-  const response = await fetch(url.toString(), { credentials: "include" });
+  return url;
+}
+
+export async function apiGet<T = unknown>(path: string, query?: Record<string, string>): Promise<T> {
+  const response = await fetch(apiUrl(path, query).toString(), { credentials: "include" });
   const json = await response.json();
   if (!response.ok) throw new Error(json.error || "Ошибка API");
   if (json.code === 401) {
@@ -17,8 +21,9 @@ export async function apiPost<T = unknown>(
   path: string,
   body: unknown,
   kind: "json" | "form" = "json",
+  query?: Record<string, string>,
 ): Promise<T> {
-  const response = await fetch(`/api/anixart/${path.replace(/^\//, "")}`, {
+  const response = await fetch(apiUrl(path, query).toString(), {
     method: "POST",
     credentials: "include",
     headers: {
